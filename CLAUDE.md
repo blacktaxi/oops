@@ -159,6 +159,25 @@ end)
 4. Use `make perf` to ensure no performance degradation
 5. Keep backward compatibility
 
+### Updating the Changelog
+`CHANGELOG.md` follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+- When a change affects library users (features, fixes, behavior or API changes,
+  editor typing), add a line under `## [Unreleased]` in the right group
+  (Added / Changed / Deprecated / Removed / Fixed / Security).
+- Skip purely internal changes (CI, Makefile, tests, refactors with no visible effect).
+- Write entries for users: what changed for them, not how it was implemented.
+  Link the PR when there is one.
+
+### Releasing
+1. Rename `## [Unreleased]` to `## [X.Y.Z] - YYYY-MM-DD`, add a new empty
+   `## [Unreleased]` above it, and update the compare links at the bottom.
+2. Add `oops-X.Y.Z-1.rockspec` (copy the previous one; update `version` and
+   `source.tag`) and bump `@release` in `src/oops.lua`.
+3. Commit, tag `vX.Y.Z`, push the commit and the tag.
+4. `make publish LUAROCKS_API_KEY=...` (stops early if the changelog has no
+   section for the version).
+5. `gh release create vX.Y.Z --title vX.Y.Z --notes "$(make -s release-notes)"`
+
 ## Important Files
 
 - `src/oops.lua` - Core implementation
@@ -168,6 +187,7 @@ end)
 - `stylua.toml` - Formatter configuration
 - `Makefile` - Build and test commands
 - `*.rockspec` - LuaRocks package specifications
+- `CHANGELOG.md` - Release history (Keep a Changelog format)
 
 ## Performance Considerations
 

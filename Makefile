@@ -2,6 +2,8 @@
 # The scm rockspec is only for installing dev dependencies, so it's excluded.
 # Override with `make <target> ROCKSPEC=...`.
 ROCKSPEC ?= $(shell ls oops-*.rockspec | grep -v -- '-scm-' | sort -V | tail -n 1)
+# Release version from the rockspec name: oops-0.2.1-1.rockspec -> 0.2.1
+VERSION ?= $(shell echo '$(ROCKSPEC)' | sed -E 's/^oops-(.+)-[0-9]+\.rockspec$$/\1/')
 SRC := src
 TESTS := tests
 LOVE_EXAMPLES := examples/love2d
@@ -90,8 +92,19 @@ $(error LUAROCKS_API_KEY is required for publish, e.g. `make publish LUAROCKS_AP
 endif
 endif
 
+.PHONY: check-changelog
+check-changelog:
+	@lua scripts/release_notes.lua $(VERSION) > /dev/null
+	@echo "📝 CHANGELOG.md has a section for $(VERSION)."
+
+# Print the CHANGELOG.md section for VERSION, e.g. for a GitHub release:
+#   gh release create v$(VERSION) --notes "$$(make -s release-notes)"
+.PHONY: release-notes
+release-notes:
+	@lua scripts/release_notes.lua $(VERSION)
+
 .PHONY: publish
-publish: lint test check-examples build-test
+publish: check-changelog lint test check-examples build-test
 	@echo "📦 Validating and uploading $(ROCKSPEC)..."
 	@luarocks lint $(ROCKSPEC)
 	@luarocks upload $(ROCKSPEC) --api-key=$(LUAROCKS_API_KEY)
