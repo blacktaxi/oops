@@ -4,19 +4,32 @@
 -- @author Serhii Yavnyi <blacktaxi@gmail.com>
 -- @license BSD
 
+-- Type annotations for `class(...)`. LuaLS does not inherit `@overload`s, so
+-- the same signatures are repeated on OopsClassFunction (the type of
+-- `oops.class`), on OopsModule (calling the module directly), and on the
+-- `class` function below. Keep all three lists in sync.
+--
+-- `def` is typed `{ [any]: any }` rather than `table` so LuaLS does not report
+-- "missing fields" by trying to match a class definition literal against the
+-- `parent: OopsClass` overload. (LuaLS treats any table literal as assignable
+-- to any class, so it cannot fully tell `class { ... }` from `class(Parent)`.)
+
+---@class OopsClassFunction
+---@overload fun(def: { [any]: any }): OopsClass
+---@overload fun(parent: OopsClass): fun(def?: table): OopsClass
+---@overload fun(name: string): fun(def?: table): OopsClass
+---@overload fun(name: string?, parent: OopsClass?): fun(def?: table): OopsClass
+
 ---@module "oops"
 ---@class OopsModule
 ---@field isclass fun(x: any): boolean
 ---@field isobject fun(x: any): boolean
 ---@field isinstanceof fun(obj: any, cls: any): boolean
----@field class fun(parent: OopsClass): fun(def: table): OopsClass
----@overload fun(name: string): fun(def: table): OopsClass
----@overload fun(name: string, parent: OopsClass): fun(def: table): OopsClass
----@overload fun(def: table): OopsClass
----@operator call(OopsClass): fun(def: table): OopsClass
----@overload fun(name: string): fun(def: table): OopsClass
----@overload fun(name: string, parent: OopsClass): fun(def: table): OopsClass
----@overload fun(def: table): OopsClass
+---@field class OopsClassFunction
+---@overload fun(def: { [any]: any }): OopsClass
+---@overload fun(parent: OopsClass): fun(def?: table): OopsClass
+---@overload fun(name: string): fun(def?: table): OopsClass
+---@overload fun(name: string?, parent: OopsClass?): fun(def?: table): OopsClass
 
 ---@generic T: OopsInstance
 ---@class OopsInstance<T>
@@ -202,10 +215,10 @@ end
 -- local Derived = class("Derived", BaseClass) { ... }
 -- ```
 --
----@overload fun(def: table): OopsClass
----@overload fun(name: string): fun(def: table): OopsClass
----@overload fun(parent: OopsClass): fun(def: table): OopsClass
----@overload fun(name: string, parent: OopsClass): fun(def: table): OopsClass
+---@overload fun(def: { [any]: any }): OopsClass
+---@overload fun(parent: OopsClass): fun(def?: table): OopsClass
+---@overload fun(name: string): fun(def?: table): OopsClass
+---@overload fun(name: string?, parent: OopsClass?): fun(def?: table): OopsClass
 local class = function(...)
   local arg_count = select('#', ...)
   if arg_count == 1 then
@@ -249,7 +262,7 @@ end
 
 ---@type OopsModule
 local MODULE = {
-  class = class,
+  class = class --[[@as OopsClassFunction]],
   isclass = isclass,
   isobject = isobject,
   isinstanceof = isinstanceof,
