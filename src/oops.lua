@@ -88,22 +88,41 @@ local known_metamethods = {
 ---@private
 ---@param name? string # Optional class name.
 ---@param parentclass? OopsClass # Optional parent class.
----@param classdef? table # Class definition table.
+---@param ... table # One or more class definition tables to merge.
 ---@return OopsClass
-local new_class_internal = function(name, parentclass, classdef)
+local new_class_internal = function(name, parentclass, ...)
   -- typecheck arguments
   assert(
     (type(name) == 'nil' or type(name) == 'string')
-      and (type(parentclass) == 'nil' or isclass(parentclass))
-      and (type(classdef) == 'nil' or type(classdef) == 'table'),
+      and (type(parentclass) == 'nil' or isclass(parentclass)),
     'Invalid arguments'
   )
 
-  classdef = classdef or {}
+  -- Merge all class definition tables (left-to-right, later overrides earlier)
+  -- Special handling for __class tables: they need to be merged too
+  local classdef = {}
+  local class_fields = {}
 
-  -- extract and remove __class from classdef
-  local class_fields = classdef.__class or {}
-  classdef.__class = nil
+  for i = 1, select('#', ...) do
+    local t = select(i, ...)
+    if type(t) ~= 'table' then
+      error('Expected table for class definition, got ' .. type(t))
+    end
+
+    -- Merge regular fields
+    for k, v in pairs(t) do
+      if k == '__class' then
+        -- Merge __class tables separately
+        if type(v) == 'table' then
+          for cf_key, cf_val in pairs(v) do
+            class_fields[cf_key] = cf_val
+          end
+        end
+      else
+        classdef[k] = v
+      end
+    end
+  end
 
   local class = {
     __parent = parentclass,
@@ -196,55 +215,70 @@ end
 --
 -- Usage patterns:
 -- ```lua
+-- -- Basic class definition:
+-- local C = class()  -- empty class
 -- local C = class { __init = function(self) ... end }
 -- local Named = class("Named") { ... }
 -- local Sub = class(BaseClass) { ... }
 -- local Derived = class("Derived", BaseClass) { ... }
+--
+-- -- Multi-table merge (mixin-style composition):
+-- local Player = class(Mixin1, Mixin2, { ... })
+--
+-- -- Combining parent/name with mixins (curried form):
+-- local Enemy = class(BaseClass)(Mixin1, Mixin2, { ... })
+-- local Boss = class("Boss", BaseClass)(Mixin1, Mixin2, { ... })
 -- ```
 --
----@overload fun(def: table): OopsClass
----@overload fun(name: string): fun(def: table): OopsClass
----@overload fun(parent: OopsClass): fun(def: table): OopsClass
----@overload fun(name: string, parent: OopsClass): fun(def: table): OopsClass
+---@overload fun(...: table): OopsClass
+---@overload fun(name: string): fun(...: table): OopsClass
+---@overload fun(parent: OopsClass): fun(...: table): OopsClass
+---@overload fun(name: string, parent: OopsClass): fun(...: table): OopsClass
 local class = function(...)
   local arg_count = select('#', ...)
+
   if arg_count == 1 then
     -- class(ParentClass) { ... }
     -- class("Name") { ... }
-    -- class(nil) { ... }
     -- class { ... }
     local a = ...
 
     if isclass(a) then
       -- class(ParentClass) { ... }
-      return function(classdef)
-        return new_class_internal(nil, a, classdef)
+      return function(...)
+        return new_class_internal(nil, a, ...)
       end
     elseif type(a) == 'table' then
       -- class { ... }
       return new_class_internal(nil, nil, a)
     elseif type(a) == 'string' or a == nil then
       -- class("Name") { ... }
-      -- class(nil) { ... }
-      return function(classdef)
-        return new_class_internal(a, nil, classdef)
+      return function(...)
+        return new_class_internal(a, nil, ...)
       end
     else
       -- invalid arg
       error('Invalid argument type. Expected class name or classdef, got: ' .. tostring(a))
     end
   elseif arg_count == 2 then
-    -- class("Name", Parent) { ... }
-    -- class("Name", nil) { ... }
-    -- class(nil, Parent) { ... }
-    -- class(nil, nil) { ... }
-    local name, parent = ...
-    return function(classdef)
-      return new_class_internal(name, parent, classdef)
+    local a, b = ...
+
+    -- Check if this is the curried pattern: class("Name", Parent) { ... }
+    -- vs the new multi-table merge pattern
+    if (type(a) == 'string' or a == nil) and (isclass(b) or b == nil) then
+      -- class("Name", Parent) { ... } - curried pattern
+      return function(...)
+        return new_class_internal(a, b, ...)
+      end
     end
-  else
-    error('Expected 1 or 2 arguments, got ' .. arg_count)
+
+    -- Otherwise, fall through to multi-table merge
   end
+
+  -- Multi-table merge mode (arg_count == 0 or >= 2)
+  -- All arguments must be tables
+  -- Use curried form class(Parent)(Mixin1, {def}) for inheritance + mixins
+  return new_class_internal(nil, nil, ...)
 end
 
 ---@type OopsModule
