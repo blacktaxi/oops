@@ -1,7 +1,7 @@
 --- Example: Mixin-style composition using multi-table merge
 -- Demonstrates how to compose reusable behaviors without inheritance
 
-local class = require 'oops'
+local class = require('oops')
 
 -- Define reusable behavior "mixins" as plain tables
 
@@ -124,7 +124,13 @@ local Bullet = class(Timed, PhysicsBody, {
 local bullet = Bullet(0, 0, 100, 50, 3)
 print('Bullet position: (' .. bullet.x .. ', ' .. bullet.y .. ')')
 bullet:update(0.5)
-print('After 0.5s: (' .. string.format('%.1f', bullet.x) .. ', ' .. string.format('%.1f', bullet.y) .. ')')
+print(
+  'After 0.5s: ('
+    .. string.format('%.1f', bullet.x)
+    .. ', '
+    .. string.format('%.1f', bullet.y)
+    .. ')'
+)
 
 -- Example 3: Inheritance + Mixins (curried form)
 print('\nExample 3: Using inheritance with mixins (curried form)')

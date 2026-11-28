@@ -1032,13 +1032,13 @@ end)
 describe('multi-table merge (mixin-style composition)', function()
   it('merges two tables into a class', function()
     local mixin1 = {
-      foo = function(self)
+      foo = function(_)
         return 'foo'
       end,
     }
 
     local mixin2 = {
-      bar = function(self)
+      bar = function(_)
         return 'bar'
       end,
     }
