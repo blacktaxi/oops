@@ -13,7 +13,7 @@
 ---@overload fun(name: string): fun(def: table): OopsClass
 ---@overload fun(name: string, parent: OopsClass): fun(def: table): OopsClass
 ---@overload fun(def: table): OopsClass
----@operator call: fun(parent: OopsClass): fun(def: table): OopsClass
+---@operator call(OopsClass): fun(def: table): OopsClass
 ---@overload fun(name: string): fun(def: table): OopsClass
 ---@overload fun(name: string, parent: OopsClass): fun(def: table): OopsClass
 ---@overload fun(def: table): OopsClass
@@ -30,7 +30,7 @@
 ---@field __create fun(self: OopsClass<T>): T
 ---@field __name string
 ---@field __parent? OopsClass<any>
----@operator call: fun(...: any): T
+---@operator call(...): T
 
 --- Checks whether a value is a class created by `oops`.
 ---@param x any # The value to check.
