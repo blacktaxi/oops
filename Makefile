@@ -49,13 +49,15 @@ check-examples: check-love-examples
 
 # The LÖVE examples need a graphical runtime and a window, so they cannot be
 # executed here. Syntax-check them instead, so they at least don't silently rot.
+# Uses loadfile (compile without running) rather than `luac -p`, because
+# LuaJIT doesn't ship a luac binary.
 .PHONY: check-love-examples
 check-love-examples:
 	@echo "🎮 Syntax-checking LÖVE examples..."
 	@set -e; \
 	for file in $$(find $(LOVE_EXAMPLES) -name '*.lua'); do \
 	  echo "▶️  Checking $$file..."; \
-	  luac -p $$file; \
+	  lua -e "assert(loadfile('$$file'))"; \
 	done
 	@echo "✅ All LÖVE examples are syntactically valid."
 
