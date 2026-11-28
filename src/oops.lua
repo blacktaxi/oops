@@ -1,6 +1,6 @@
 --- Lightweight class-based OOP for Lua with concise syntax and local classes.
 -- @module oops
--- @release 0.2
+-- @release 0.2.1
 -- @author Serhii Yavnyi <blacktaxi@gmail.com>
 -- @license BSD
 
