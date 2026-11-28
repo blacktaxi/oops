@@ -1282,4 +1282,73 @@ describe('multi-table merge (mixin-style composition)', function()
     assert.is_true(o.derived_initialized)
     assert.is_equal(o:mixin_method(), 'from_mixin')
   end)
+
+  it('errors when a class is passed as the first table (uncurried inheritance)', function()
+    local Base = class {}
+    assert.has_error(function()
+      local _ = class(Base, {})
+    end)
+  end)
+
+  it('errors when a class is passed as a later table', function()
+    local Base = class {}
+    assert.has_error(function()
+      local _ = class({}, Base)
+    end)
+    assert.has_error(function()
+      local _ = class({}, {}, Base)
+    end)
+  end)
+
+  it('errors when a class is passed as a mixin in curried form', function()
+    local Base = class {}
+    local Other = class {}
+    assert.has_error(function()
+      local _ = class(Base)(Other, {})
+    end)
+  end)
+
+  it('errors when an instance is passed as a mixin', function()
+    local Base = class {}
+    assert.has_error(function()
+      local _ = class(Base(), {})
+    end)
+  end)
+
+  it('accepts a mixin with an empty __class table', function()
+    local C = class({ __class = {} }, {})
+    assert.is_true(class.isclass(C))
+  end)
+
+  it('does not modify the definition tables', function()
+    local Base = class {}
+    local mixin = { __class = { s = 1 }, m = function() end }
+    local def = { __class = { t = 2 } }
+    local _ = class(Base)(mixin, def)
+
+    assert.is_not_nil(mixin.__class)
+    assert.is_not_nil(def.__class)
+    assert.is_nil(getmetatable(mixin))
+    assert.is_nil(getmetatable(def))
+  end)
+
+  it('allows the same mixin to be reused by several classes', function()
+    local mixin = {
+      __class = {
+        kind = function()
+          return 'k'
+        end,
+      },
+      m = function()
+        return 'm'
+      end,
+    }
+    local A = class(mixin, {})
+    local B = class(mixin, {})
+
+    assert.is_equal(A:kind(), 'k')
+    assert.is_equal(B:kind(), 'k')
+    assert.is_equal(A():m(), 'm')
+    assert.is_equal(B():m(), 'm')
+  end)
 end)

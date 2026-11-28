@@ -108,6 +108,14 @@ local new_class_internal = function(name, parentclass, ...)
     if type(t) ~= 'table' then
       error('Expected table for class definition, got ' .. type(t))
     end
+    -- Classes and instances are tables too, but merging one would copy its
+    -- internals (__classdef, __create, ...) instead of inheriting from it.
+    if isclass(t) or isobject(t) then
+      error(
+        'Cannot use a class or an instance as a class definition table. '
+          .. 'To inherit, use class(Parent) { ... } or class(Parent)(Mixin, { ... })'
+      )
+    end
 
     -- Merge regular fields
     for k, v in pairs(t) do
