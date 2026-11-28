@@ -1,4 +1,7 @@
-ROCKSPEC := $(shell ls *.rockspec | head -n 1)
+# Newest release rockspec (version-sorted, so 0.2.1-1 beats 0.2-1 and 0.10 beats 0.9).
+# The scm rockspec is only for installing dev dependencies, so it's excluded.
+# Override with `make <target> ROCKSPEC=...`.
+ROCKSPEC ?= $(shell ls oops-*.rockspec | grep -v -- '-scm-' | sort -V | tail -n 1)
 SRC := src
 TESTS := tests
 LOVE_EXAMPLES := examples/love2d
@@ -79,11 +82,19 @@ perf:
 	@echo "🚀 Running performance test..."
 	@cd perftest && LUA_PATH="../src/?.lua;;" lua all.lua
 
+# Fail before running any checks if the API key is missing. An empty
+# --api-key would also overwrite the key saved in ~/.luarocks/upload_config.lua.
+ifneq ($(filter publish,$(MAKECMDGOALS)),)
+ifeq ($(strip $(LUAROCKS_API_KEY)),)
+$(error LUAROCKS_API_KEY is required for publish, e.g. `make publish LUAROCKS_API_KEY=...`)
+endif
+endif
+
 .PHONY: publish
 publish: lint test check-examples build-test
-	@echo "📦 Validating and uploading rockspec..."
+	@echo "📦 Validating and uploading $(ROCKSPEC)..."
 	@luarocks lint $(ROCKSPEC)
-	@luarocks upload $(ROCKSPEC) --api-key=${LUAROCKS_API_KEY}
+	@luarocks upload $(ROCKSPEC) --api-key=$(LUAROCKS_API_KEY)
 
 .PHONY: clean
 clean:
